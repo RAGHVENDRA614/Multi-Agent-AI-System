@@ -1,0 +1,8 @@
+[
+  {
+    "task_id": "demo_001",
+    "question": "What are the major recent advances in large language models for medical diagnosis, and what limitations remain?",
+    "status": "DEMO_ONLY",
+    "note": "Replace with an official DeepResearch-Bench task before reporting benchmark results."
+  }
+]
