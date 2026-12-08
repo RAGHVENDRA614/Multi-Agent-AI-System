@@ -12,12 +12,14 @@ from backend.tools import web_search, scrape_url
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 load_dotenv(os.path.join(BASE_DIR, ".env"))
 
-print("GROQ_API_KEY =", repr(os.getenv("GROQ_API_KEY")))
-
 # ---------------- Model Setup ----------------
 
+# Select the model through an environment variable so each experiment can
+# reuse the same code, prompts, tools, and pipeline.
+MODEL_NAME = os.getenv("RESEARCHMIND_MODEL", "openai/gpt-oss-20b")
+
 llm = ChatGroq(
-    model="openai/gpt-oss-20b",
+    model=MODEL_NAME,
     temperature=0,
 )
 
@@ -89,7 +91,7 @@ Be detailed, factual and professional.
 def get_writer_chain(template: str = "academic"):
     return get_writer_prompt(template) | llm | StrOutputParser()
 
-# ---------------- Critic Chain (unchanged) ----------------
+# ---------------- Critic Chain ----------------
 critic_prompt = ChatPromptTemplate.from_messages([
     (
         "system",
