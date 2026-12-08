@@ -1,8 +1,27 @@
 [
   {
-    "task_id": "demo_001",
-    "question": "What are the major recent advances in large language models for medical diagnosis, and what limitations remain?",
-    "status": "DEMO_ONLY",
-    "note": "Replace with an official DeepResearch-Bench task before reporting benchmark results."
+    "task_id": "pilot_01",
+    "category": "Academic Research",
+    "question": "What are the major methods used to reduce hallucinations in large language models, how do these methods work, and what limitations remain?"
+  },
+  {
+    "task_id": "pilot_02",
+    "category": "Academic Research",
+    "question": "How does retrieval-augmented generation improve factual grounding in large language models, and what are its main limitations?"
+  },
+  {
+    "task_id": "pilot_03",
+    "category": "Current Events",
+    "question": "What were the major outcomes of COP30 in Belém in November 2025, especially regarding adaptation finance and a just transition, and which major issues remained unresolved?"
+  },
+  {
+    "task_id": "pilot_04",
+    "category": "Technical Questions",
+    "question": "Explain how the self-attention mechanism in a Transformer works, including queries, keys, and values, and discuss its main computational limitations."
+  },
+  {
+    "task_id": "pilot_05",
+    "category": "Technical Questions",
+    "question": "Compare BM25 keyword retrieval with dense embedding-based retrieval for academic paper search. Explain their strengths, weaknesses, and when a hybrid approach is useful."
   }
 ]
