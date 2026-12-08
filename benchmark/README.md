@@ -1,6 +1,6 @@
 # Benchmark runner for ResearchMind
 
-This is an isolated evaluation harness for the ResearchMind backend. It does not change the production research pipeline.
+This isolated evaluation harness calls the ResearchMind backend. It does not change the production research pipeline.
 
 ## 1. Install and configure
 From the repository root:
@@ -12,50 +12,51 @@ $env:TAVILY_API_KEY = "your_tavily_key"
 uvicorn backend.main:app --host 127.0.0.1 --port 8000
 ```
 
-Keep API keys in your local PowerShell session or local ignored `backend/.env`; never commit them. The backend's agents use Groq model `openai/gpt-oss-20b` and Tavily search. Do not paste keys into chat.
+Keep API keys in your local PowerShell session or local ignored `backend/.env`; never commit them. The backend currently uses Groq model `openai/gpt-oss-20b` and Tavily search. Do not paste keys into chat.
 
-## 2. Download the official English task subset
+## 2. Download the official 50 English tasks
 In a second PowerShell terminal, from the repository root:
 
 ```powershell
 python benchmark/prepare_official_tasks.py
 ```
 
-The helper downloads the official DeepResearch-Bench generated-report JSONL, extracts only the English prompts, checks that exactly 50 were found, and writes them to `benchmark/questions.json`. The current checked-in `questions.json` contains one clearly marked demo task; it is not a benchmark result or an official task.
+The helper downloads the official benchmark task list from the benchmark authors' GitHub repository, selects records with `language: "en"`, checks that the IDs are exactly 51–100, and writes the original prompts to `benchmark/questions.json`. The first 50 tasks (IDs 1–50) are Chinese; the English set is IDs 51–100.
 
-Dataset: https://huggingface.co/datasets/muset-ai/DeepResearch-Bench-Dataset
+Official task list: https://github.com/Ayanami0730/deep_research_bench/blob/main/data/prompt_data/query.jsonl
+Official dataset and generated reports: https://huggingface.co/datasets/muset-ai/DeepResearch-Bench-Dataset
 Paper: https://arxiv.org/abs/2506.11763
-The dataset card lists the release under Apache-2.0 and describes 100 tasks (50 English, 50 Chinese).
 
-## 3. Run the benchmark
+## 3. Run a pilot before the full evaluation
 With the backend still running:
 
-```powershell
-python benchmark/run_benchmark.py --base-url http://127.0.0.1:8000
-```
-
-For a one-question smoke test:
 ```powershell
 python benchmark/run_benchmark.py --limit 1
 ```
 
+Then inspect the generated JSON report and CSV manifest. If the output is acceptable and the API budget is available, run all 50 tasks:
+
+```powershell
+python benchmark/run_benchmark.py
+```
+
 The runner sends `use_cache=false` so an earlier report is not silently reused. It saves each raw response as JSON and an `evaluation_manifest.csv` under `benchmark/outputs/<UTC timestamp>/`. Generated outputs are ignored by git.
 
-## 4. Human evaluation
+## 4. Evaluate report quality and citations
 The CSV contains blank annotation columns for:
-- RACE: comprehensiveness, depth, instruction following, readability and overall score (0-100).
+- RACE: comprehensiveness, depth, instruction following, readability and overall score (0–100).
 - Citation checks: citations checked, citations supporting their associated claims, citation accuracy and notes.
 
-Use the official rubric and evaluation procedure; ideally have two independent evaluators and resolve disagreements. The app's Critic Chain self-score (0-10) is a separate diagnostic only. It is not RACE and must not be substituted for human/official RACE scores.
+Use the official RACE rubric/evaluator and preserve the exact scoring configuration. Ideally use independent evaluators and record disagreements. The app's Critic Chain self-score (0–10) is a separate diagnostic only. It is not RACE and must not be substituted for the official quality score.
 
-A URL listed in the report does not automatically count as a valid citation. Open the source and verify that it supports the specific claim. Keep a claim-to-source annotation sheet if the report's source list does not map claims to individual URLs.
+A URL listed in the report does not automatically count as a valid citation. Verify that the page supports the specific associated claim. Keep a claim-to-source annotation sheet if the report's source list does not map claims to individual URLs.
 
 ## 5. Reporting and IRIS comparison
-Report task IDs, number of successful runs, failed runs, mean/median latency, model identifier, prompt/template, temperature, search settings, run date and evaluation method. Latency is a system-performance measure, not report quality.
+Report task IDs, successful/failed runs, mean/median latency, model identifier, prompt/template, temperature, search settings, run date and evaluation method. Latency is a system-performance measure, not report quality.
 
-IRIS's published RACE table used the 50 English tasks. To compare fairly, use exactly those English prompts and the same RACE rubric/protocol. Do not present manually assigned scores as directly equivalent to IRIS published scores unless evaluator setup and scoring protocol match. Never invent or fill in ResearchMind scores before evaluation.
+IRIS's published comparison used the 50 English DeepResearch-Bench tasks. Use the same task IDs and an explicitly matched evaluator/rubric to make a fair comparison. Do not present manually assigned scores as identical to IRIS's published scores unless the evaluation protocol is matched. Never invent or fill in ResearchMind scores before evaluation.
 
 ## Implementation notes
 - The research pipeline currently waits 5 seconds between stages. End-to-end measured latency includes these fixed waits.
-- Search uses Tavily and the reader scrapes one selected URL, so API availability and web-page accessibility can affect results.
-- The Writer asks for a Sources list, but the current architecture does not enforce structured claim-to-source attribution. Report that limitation in the paper.
+- Search uses Tavily and the reader scrapes one selected URL, so API availability and webpage accessibility can affect results.
+- The Writer asks for a Sources list, but the current architecture does not enforce structured claim-to-source attribution. Report that limitation.
