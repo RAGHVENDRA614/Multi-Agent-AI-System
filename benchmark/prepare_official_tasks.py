@@ -1,32 +1,30 @@
 #!/usr/bin/env python3
-"""Download the official DeepResearch-Bench report JSONL and extract English prompts.
+"""Fetch the official DeepResearch-Bench task list and write its 50 English prompts.
 
-The report file contains generated answers plus task prompts. Only the prompt and task ID
-are written to benchmark/questions.json; generated reference reports are not copied.
+The upstream file contains task IDs, topic labels, language labels, and prompts.
+Only the English prompts and source IDs are written to benchmark/questions.json.
 """
 from __future__ import annotations
 
 import json
-import re
 import sys
 from pathlib import Path
 from urllib.request import Request, urlopen
 
 SOURCE_URL = (
-    "https://huggingface.co/datasets/muset-ai/DeepResearch-Bench-Dataset/"
-    "resolve/main/generated_reports/gemini-2.5-pro-deepresearch.jsonl?download=true"
+    "https://raw.githubusercontent.com/Ayanami0730/deep_research_bench/"
+    "main/data/prompt_data/query.jsonl"
 )
 OUTPUT = Path(__file__).resolve().parent / "questions.json"
-CJK_RE = re.compile(r"[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]")
 
 
 def main() -> int:
     request = Request(SOURCE_URL, headers={"User-Agent": "ResearchMind-Benchmark/1.0"})
     try:
-        with urlopen(request, timeout=90) as response:
+        with urlopen(request, timeout=60) as response:
             raw = response.read().decode("utf-8")
     except Exception as exc:
-        print(f"Dataset download failed: {exc}", file=sys.stderr)
+        print(f"Official task-list download failed: {exc}", file=sys.stderr)
         return 1
 
     english_tasks = []
@@ -39,30 +37,37 @@ def main() -> int:
             print(f"Invalid JSONL at line {line_number}: {exc}", file=sys.stderr)
             return 1
 
+        if str(record.get("language", "")).lower() != "en":
+            continue
+
+        task_id = record.get("id")
         prompt = str(record.get("prompt", "")).strip()
-        if not prompt:
-            continue
-        if CJK_RE.search(prompt):
-            continue
+        if task_id is None or not prompt:
+            print(f"English record at line {line_number} is missing id or prompt.", file=sys.stderr)
+            return 1
 
         english_tasks.append({
-            "task_id": f"deepresearch_bench_{record.get('id', len(english_tasks) + 1):03}",
+            "task_id": f"deepresearch_bench_{int(task_id):03}",
             "question": prompt,
-            "source_dataset": "muset-ai/DeepResearch-Bench-Dataset",
-            "source_record_id": record.get("id"),
+            "topic": record.get("topic", ""),
+            "source_dataset": "DeepResearch-Bench",
+            "source_record_id": int(task_id),
+            "source_language": "en",
         })
 
-    if len(english_tasks) != 50:
+    source_ids = [item["source_record_id"] for item in english_tasks]
+    if len(english_tasks) != 50 or source_ids != list(range(51, 101)):
         print(
-            f"Expected 50 English prompts, found {len(english_tasks)}. "
-            "No output file was written; inspect the upstream dataset format/version.",
+            "Expected exactly the 50 official English tasks (IDs 51–100); "
+            f"found {len(english_tasks)} tasks with IDs {source_ids[:5]}...{source_ids[-5:] if source_ids else []}. "
+            "No output file was written.",
             file=sys.stderr,
         )
         return 2
 
     OUTPUT.write_text(json.dumps(english_tasks, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(f"Saved {len(english_tasks)} English tasks to {OUTPUT}")
-    print("Review the prompts and cite DeepResearch-Bench in any resulting paper.")
+    print(f"Saved {len(english_tasks)} official English tasks (IDs 51–100) to {OUTPUT}")
+    print("The task wording and IDs are preserved from the official benchmark task list.")
     return 0
 
 
