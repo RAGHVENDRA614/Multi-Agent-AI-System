@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_QUESTIONS = ROOT / "benchmark" / "questions.json"
 DEFAULT_OUTPUT = ROOT / "benchmark" / "outputs"
 CSV_FIELDS = [
-    "task_id", "question", "status", "http_status", "latency_seconds",
+    "model", "task_id", "question", "status", "http_status", "latency_seconds",
     "from_cache", "report_file", "critic_feedback", "error",
     "race_comprehensiveness", "race_depth", "race_instruction_following",
     "race_readability", "race_overall", "citation_accuracy",
@@ -87,7 +87,8 @@ def main() -> int:
     if args.limit > 0:
         tasks = tasks[:args.limit]
 
-    run_stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    model_name = os.getenv("RESEARCHMIND_MODEL", "openai/gpt-oss-20b")
+    run_stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "_" + model_name.replace("/", "-")
     run_dir = args.output_dir / run_stamp
     run_dir.mkdir(parents=True, exist_ok=True)
     rows: list[dict[str, Any]] = []
@@ -102,6 +103,7 @@ def main() -> int:
         print(f"[{index}/{len(tasks)}] {task_id}: {question[:90]}")
         started = time.perf_counter()
         row: dict[str, Any] = {
+            "model": model_name,
             "task_id": task_id,
             "question": question,
             "status": "failed",
@@ -132,6 +134,7 @@ def main() -> int:
                         "recorded_at_utc": datetime.now(timezone.utc).isoformat(),
                         "latency_seconds": round(latency, 3),
                         "api_url": args.base_url,
+                        "model": model_name,
                     },
                 }, f, ensure_ascii=False, indent=2)
             row["report_file"] = str(report_path.relative_to(args.output_dir))
